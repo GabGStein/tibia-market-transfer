@@ -2,6 +2,7 @@ import { loadItems, loadWorlds, loadMarketWorlds, itemComparison } from './api.j
 import { TIBIA_COIN_ID, evaluateWorld, transferCheck } from './calc.js';
 
 const $ = (id) => document.getElementById(id);
+const PRICE_LABEL = { instant: 'Maior buy offer', undercut: 'Sua sell offer', average: 'Média do mês' };
 const STALE_MS = 7 * 24 * 60 * 60 * 1000; // dados com mais de 7 dias não entram no ranking principal
 const el = {
   home: $('home'), homeInfo: $('home-info'), search: $('item-search'), sugg: $('suggestions'),
@@ -304,7 +305,7 @@ function renderRanking(rows, homeNet, homeCoinPrice) {
             </dl>
             ${notes.join('')}
             <div class="table-wrap"><table>
-              <thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Total</th><th class="n">Vend./mês</th></tr></thead>
+              <thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">${PRICE_LABEL[el.saleMode.value] || 'Preço'}</th><th class="n">Total</th><th class="n">Vend./mês</th></tr></thead>
               <tbody>${lines}</tbody>
             </table></div>
           </div>
