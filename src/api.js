@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Fila simples: uma requisição por vez ao tibiamarket, com intervalo, para respeitar o limite.
 let queue = Promise.resolve();
-const GAP_MS = 350;
+const GAP_MS = 5200; // a API aceita 1 requisição a cada 5 segundos
 
 async function fetchJson(url, { retries = 3, timeout = 20000 } = {}) {
   for (let attempt = 0; ; attempt++) {
@@ -23,7 +23,7 @@ async function fetchJson(url, { retries = 3, timeout = 20000 } = {}) {
     } catch (e) {
       const retryable = e.retry || e.name === 'AbortError' || e instanceof TypeError;
       if (!retryable || attempt >= retries) throw e;
-      await sleep(800 * 2 ** attempt);
+      await sleep(5500 * (attempt + 1));
     } finally {
       clearTimeout(t);
     }

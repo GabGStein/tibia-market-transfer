@@ -159,7 +159,7 @@ async function run() {
   const byItem = new Map();
   try {
     for (let k = 0; k < ids.length; k++) {
-      setStatus(`Buscando preços em todos os mundos… (${k + 1}/${ids.length})`);
+      setStatus(`Buscando preços em todos os mundos… (${k + 1}/${ids.length}, a API libera uma consulta a cada 5 s)`);
       byItem.set(ids[k], await itemComparison(ids[k]));
     }
   } catch (e) {
@@ -199,7 +199,7 @@ async function run() {
   const homeNet = homeRow?.r.netCoins ?? null;
   const homeCoinPrice = homeRow?.r.coinPrice ?? null;
 
-  const usable = (x) => x.r.netCoins !== null && x.r.missing === 0 && !x.stale;
+  const usable = (x) => x.r.netCoins !== null && x.r.missing === 0;
   rows.sort((a, b) => {
     const ua = usable(a) && a.rule.ok, ub = usable(b) && b.rule.ok;
     if (ua !== ub) return ua ? -1 : 1;
@@ -209,6 +209,8 @@ async function run() {
   const visible = rows.filter((x) => x.isHome || x.rule.ok || el.showBlocked.checked);
   renderBest(rows.filter((x) => usable(x) && x.rule.ok), homeRow, homeNet, homeCoinPrice, transferCost);
   renderRanking(visible, homeNet, homeCoinPrice);
+  const fresh = visible.filter((x) => !x.stale).length;
+  if (fresh < visible.length) setStatus(`Atenção: só ${fresh} de ${visible.length} mundos têm preços da última semana. O tibiamarket.top está atualizando poucos mundos; trate o ranking como estimativa.`, 'warn');
   el.results.hidden = false;
   el.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   updateRunButton();
@@ -234,6 +236,7 @@ function renderBest(candidates, homeRow, homeNet, homeCoinPrice, transferCost) {
     <p class="eyebrow">Melhor mundo para vender</p>
     <h2>${esc(top.name)} <span class="gain">${signed(diff)} TC</span></h2>
     <p>Você termina com <strong>${fmt(top.r.netCoins)} TC</strong> líquidas, contra <strong>${fmt(homeNet)} TC</strong> vendendo em ${esc(homeRow.name)}${diffGold ? ` — uns <strong>${gp(diffGold)}</strong> a mais no preço da TC do seu mundo` : ''}.</p>
+    ${top.stale ? `<p class="warn">⚠ Os preços de ${esc(top.name)} foram lidos ${esc(ago(top.oldest))}. Confira no jogo antes de transferir.</p>` : ''}
     ${top.rule.warning ? `<p class="warn">⚠ ${esc(top.rule.warning)}</p>` : ''}
     ${top.r.lowLiquidity ? `<p class="warn">⚠ Em ${esc(top.name)}, ${top.r.lowLiquidity} item(ns) venderam menos no mês do que a quantidade que você quer vender.</p>` : ''}`;
 }
@@ -252,13 +255,13 @@ function renderRanking(rows, homeNet, homeCoinPrice) {
   el.ranking.innerHTML = rows.map((row, i) => {
     const { r } = row;
     const blocked = !row.rule.ok;
-    const incomplete = r.missing > 0 || r.netCoins === null || row.stale;
+    const incomplete = r.missing > 0 || r.netCoins === null;
     const diff = homeNet !== null && r.netCoins !== null ? r.netCoins - homeNet : null;
     const cls = ['world', row.isHome ? 'is-home' : '', blocked ? 'is-blocked' : '', incomplete ? 'is-incomplete' : ''].join(' ');
     const notes = [];
     if (blocked) notes.push(`<p class="bad">⛔ ${esc(row.rule.reason)}</p>`);
     if (row.rule.warning) notes.push(`<p class="warn">⚠ ${esc(row.rule.warning)}</p>`);
-    if (row.stale) notes.push(`<p class="warn">⚠ Preços desatualizados (${esc(ago(row.oldest))}) — fora do ranking principal.</p>`);
+    if (row.stale) notes.push(`<p class="warn">⚠ Preços desatualizados (${esc(ago(row.oldest))}) — confira no jogo.</p>`);
     if (r.coinPrice === null) notes.push('<p class="warn">⚠ Sem ofertas de Tibia Coin neste mundo.</p>');
     if (r.missing) notes.push(`<p class="warn">⚠ ${r.missing} item(ns) sem oferta neste mundo — não entram na conta.</p>`);
     if (r.lowLiquidity) notes.push(`<p class="warn">⚠ ${r.lowLiquidity} item(ns) com pouco volume no mês.</p>`);
