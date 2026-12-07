@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tibia Market Transfer — onde vender seus itens</title>
+  <meta name="description" content="Compara o preço dos seus itens e da Tibia Coin em todos os mundos do Tibia e mostra onde vender rende mais TC, já descontando taxa do Market e transferência." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23e8b64c' stroke='%237a5a12' stroke-width='3'/><text x='16' y='21' font-size='14' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='%237a5a12'>T</text></svg>" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1><span class="coin" aria-hidden="true"></span>Onde vender?</h1>
+      <p class="sub">Compara seus itens e o preço da Tibia Coin em todos os mundos e mostra onde a venda rende mais TC, já com taxa do Market e transferência.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" id="setup">
+      <div class="field">
+        <label for="home">Seu mundo atual</label>
+        <select id="home" disabled><option>Carregando mundos…</option></select>
+        <p class="hint" id="home-info"></p>
+      </div>
+
+      <div class="field">
+        <label for="item-search">Itens para vender</label>
+        <div class="add-row">
+          <div class="search">
+            <input id="item-search" type="search" placeholder="Carregando itens…" autocomplete="off" disabled />
+            <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <ul id="item-list" class="item-list"></ul>
+        <p class="hint empty" id="items-empty">Nenhum item ainda. Busque pelo nome em inglês (ex.: <em>gold token</em>, <em>soul orb</em>).</p>
+      </div>
+
+      <details class="opts">
+        <summary>Opções de cálculo</summary>
+        <div class="grid">
+          <div class="field">
+            <label for="sale-mode">Como vender os itens</label>
+            <select id="sale-mode">
+              <option value="instant">Vender direto para a maior buy offer (rápido, sem taxa)</option>
+              <option value="undercut">Criar sell offer 1 gp abaixo da menor (paga taxa)</option>
+              <option value="average">Criar sell offer na média do mês (paga taxa)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="coin-mode">Como comprar as Tibia Coins</label>
+            <select id="coin-mode">
+              <option value="instant">Comprar das sell offers (rápido, sem taxa)</option>
+              <option value="offer">Criar buy offer 1 gp acima da maior (paga taxa)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="transfer-cost">Custo da transferência (TC)</label>
+            <input id="transfer-cost" type="number" min="0" step="1" value="750" inputmode="numeric" />
+            <p class="hint">Confira o preço na Store. Express costuma custar o dobro.</p>
+          </div>
+          <div class="field checks">
+            <label><input type="checkbox" id="need-return" /> Incluir a volta para o meu mundo (2 transferências)</label>
+            <label><input type="checkbox" id="show-blocked" /> Mostrar mundos para onde não posso transferir</label>
+          </div>
+        </div>
+        <p class="hint">Taxa do Market: 2,5% do total da oferta (mín. 20, máx. 2.500.000 gp), cobrada só ao <em>criar</em> uma oferta.</p>
+      </details>
+
+      <button id="run" class="primary" disabled>Calcular melhor mundo</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="results" hidden>
+      <div id="best" class="card best"></div>
+      <div class="results-head">
+        <h2>Ranking de mundos</h2>
+        <p class="hint">Ordenado por TC líquidas (depois da transferência). Toque num mundo para ver item por item.</p>
+      </div>
+      <ol id="ranking" class="ranking"></ol>
+    </section>
+
+    <footer class="foot">
+      <p>Preços: <a href="https://tibiamarket.top" target="_blank" rel="noopener">tibiamarket.top</a> (lidos do Market dentro do jogo, um mundo por vez — não são em tempo real). Mundos e regras: <a href="https://tibiadata.com" target="_blank" rel="noopener">TibiaData</a>.</p>
+      <p>Confira os preços no jogo antes de transferir. Comprar muitas TC de uma vez sobe o preço médio — o cálculo usa só a melhor oferta. Ferramenta de fã, sem relação com a CipSoft.</p>
+    </footer>
+  </main>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
