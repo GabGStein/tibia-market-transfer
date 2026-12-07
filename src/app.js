@@ -2,6 +2,7 @@ import { loadItems, loadWorlds, loadMarketWorlds, itemComparison } from './api.j
 import { TIBIA_COIN_ID, evaluateWorld, transferCheck } from './calc.js';
 
 const $ = (id) => document.getElementById(id);
+const STALE_MS = 7 * 24 * 60 * 60 * 1000; // dados com mais de 7 dias não entram no ranking principal
 const el = {
   home: $('home'), homeInfo: $('home-info'), search: $('item-search'), sugg: $('suggestions'),
   list: $('item-list'), empty: $('items-empty'), saleMode: $('sale-mode'), coinMode: $('coin-mode'),
@@ -178,6 +179,8 @@ async function run() {
   const worldNames = new Set([...coinByWorld.keys()]);
   const rows = [];
   for (const name of worldNames) {
+    // O tibiamarket ainda guarda mundos que já fecharam ou foram fundidos: só entram os que existem hoje.
+    if (state.worldsHaveRules && !state.worldByName.has(name)) continue;
     const itemValues = new Map(items.map((it) => [it.id, byItem.get(it.id)?.get(name)]));
     const coinValues = coinByWorld.get(name);
     const isHome = name === home;
@@ -188,14 +191,15 @@ async function run() {
     });
     const times = [coinValues?.time, ...[...itemValues.values()].map((v) => v?.time)].map(toDate).filter(Boolean);
     const oldest = times.length ? new Date(Math.min(...times.map((d) => d.getTime()))) : null;
-    rows.push({ name, world, isHome, rule, r, oldest });
+    const stale = !oldest || Date.now() - oldest.getTime() > STALE_MS;
+    rows.push({ name, world, isHome, rule, r, oldest, stale });
   }
 
   const homeRow = rows.find((x) => x.isHome);
   const homeNet = homeRow?.r.netCoins ?? null;
   const homeCoinPrice = homeRow?.r.coinPrice ?? null;
 
-  const usable = (x) => x.r.netCoins !== null && x.r.missing === 0;
+  const usable = (x) => x.r.netCoins !== null && x.r.missing === 0 && !x.stale;
   rows.sort((a, b) => {
     const ua = usable(a) && a.rule.ok, ub = usable(b) && b.rule.ok;
     if (ua !== ub) return ua ? -1 : 1;
@@ -248,12 +252,13 @@ function renderRanking(rows, homeNet, homeCoinPrice) {
   el.ranking.innerHTML = rows.map((row, i) => {
     const { r } = row;
     const blocked = !row.rule.ok;
-    const incomplete = r.missing > 0 || r.netCoins === null;
+    const incomplete = r.missing > 0 || r.netCoins === null || row.stale;
     const diff = homeNet !== null && r.netCoins !== null ? r.netCoins - homeNet : null;
     const cls = ['world', row.isHome ? 'is-home' : '', blocked ? 'is-blocked' : '', incomplete ? 'is-incomplete' : ''].join(' ');
     const notes = [];
     if (blocked) notes.push(`<p class="bad">⛔ ${esc(row.rule.reason)}</p>`);
     if (row.rule.warning) notes.push(`<p class="warn">⚠ ${esc(row.rule.warning)}</p>`);
+    if (row.stale) notes.push(`<p class="warn">⚠ Preços desatualizados (${esc(ago(row.oldest))}) — fora do ranking principal.</p>`);
     if (r.coinPrice === null) notes.push('<p class="warn">⚠ Sem ofertas de Tibia Coin neste mundo.</p>');
     if (r.missing) notes.push(`<p class="warn">⚠ ${r.missing} item(ns) sem oferta neste mundo — não entram na conta.</p>`);
     if (r.lowLiquidity) notes.push(`<p class="warn">⚠ ${r.lowLiquidity} item(ns) com pouco volume no mês.</p>`);
