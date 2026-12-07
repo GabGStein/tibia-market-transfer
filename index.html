@@ -6,7 +6,7 @@
   <title>Tibia Market Transfer — onde vender seus itens</title>
   <meta name="description" content="Compara o preço dos seus itens e da Tibia Coin em todos os mundos do Tibia e mostra onde vender rende mais TC, já descontando taxa do Market e transferência." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23e8b64c' stroke='%237a5a12' stroke-width='3'/><text x='16' y='21' font-size='14' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='%237a5a12'>T</text></svg>" />
-  <link rel="stylesheet" href="./src/style.css?v=4" />
+  <link rel="stylesheet" href="./src/style.css?v=5" />
 </head>
 <body>
   <header class="top">
@@ -59,6 +59,14 @@
             <input id="transfer-cost" type="number" min="0" step="1" value="750" inputmode="numeric" />
             <p class="hint">Confira o preço na Store. Express costuma custar o dobro.</p>
           </div>
+          <div class="field">
+            <label for="battleye">BattlEye dos mundos</label>
+            <select id="battleye">
+              <option value="all">Todos</option>
+              <option value="green">Só verdes (protegidos desde a criação)</option>
+              <option value="yellow">Só amarelos</option>
+            </select>
+          </div>
           <div class="field checks">
             <label><input type="checkbox" id="need-return" /> Incluir a volta para o meu mundo (2 transferências)</label>
             <label><input type="checkbox" id="show-blocked" /> Mostrar mundos para onde não posso transferir</label>
@@ -86,6 +94,6 @@
     </footer>
   </main>
 
-  <script type="module" src="./src/app.js?v=4"></script>
+  <script type="module" src="./src/app.js?v=5"></script>
 </body>
 </html>

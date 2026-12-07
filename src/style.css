@@ -132,6 +132,8 @@ select:focus, input:focus, button:focus-visible, summary:focus-visible {
 .tag { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #120f0b; border: 1px solid var(--line); color: var(--muted); }
 .tag.home { color: var(--up); border-color: #4b5c3a; }
 .tag.alert { color: var(--warn); }
+.tag.be-green { color: #7fd88c; border-color: #2f5a36; }
+.tag.be-yellow { color: #f0d06a; border-color: #5e5222; }
 .net { grid-area: net; text-align: right; font-variant-numeric: tabular-nums; }
 .net strong { font-size: 20px; color: var(--gold); }
 .net small { display: block; color: var(--muted); font-size: 11px; margin-top: -2px; }

@@ -6,7 +6,7 @@ const STALE_MS = 7 * 24 * 60 * 60 * 1000; // dados com mais de 7 dias não entra
 const el = {
   home: $('home'), homeInfo: $('home-info'), search: $('item-search'), sugg: $('suggestions'),
   list: $('item-list'), empty: $('items-empty'), saleMode: $('sale-mode'), coinMode: $('coin-mode'),
-  transferCost: $('transfer-cost'), needReturn: $('need-return'), showBlocked: $('show-blocked'),
+  transferCost: $('transfer-cost'), needReturn: $('need-return'), showBlocked: $('show-blocked'), battleye: $('battleye'),
   run: $('run'), status: $('status'), results: $('results'), best: $('best'), ranking: $('ranking'),
 };
 
@@ -49,6 +49,12 @@ function ago(d) {
   return `há ${Math.round(h / 24)} dias`;
 }
 
+// Verde: protegido pelo BattlEye desde a criação. Amarelo: protegido depois.
+function beColor(w) {
+  if (!w || !w.battleye_protected) return null;
+  return w.battleye_date === 'release' ? 'green' : 'yellow';
+}
+
 function setStatus(msg, kind = '') {
   el.status.textContent = msg;
   el.status.className = `status ${kind}`;
@@ -59,7 +65,7 @@ function save() {
   try {
     localStorage.setItem('tmt:form:v1', JSON.stringify({
       home: el.home.value, chosen: state.chosen, saleMode: el.saleMode.value, coinMode: el.coinMode.value,
-      transferCost: el.transferCost.value, needReturn: el.needReturn.checked, showBlocked: el.showBlocked.checked,
+      transferCost: el.transferCost.value, needReturn: el.needReturn.checked, showBlocked: el.showBlocked.checked, battleye: el.battleye.value,
     }));
   } catch { /* ignora */ }
 }
@@ -72,6 +78,7 @@ function restore() {
     if (s.transferCost !== undefined) el.transferCost.value = s.transferCost;
     el.needReturn.checked = !!s.needReturn;
     el.showBlocked.checked = !!s.showBlocked;
+    if (s.battleye) el.battleye.value = s.battleye;
     if (Array.isArray(s.chosen)) state.chosen = s.chosen.filter((c) => c && c.id && c.qty > 0);
     return s;
   } catch { return null; }
@@ -81,7 +88,7 @@ function restore() {
 function renderHomeInfo() {
   const w = state.worldByName.get(el.home.value);
   if (!w || !state.worldsHaveRules) { el.homeInfo.textContent = ''; return; }
-  const be = w.battleye_date === 'release' ? 'BattlEye desde a criação' : w.battleye_protected ? 'BattlEye' : 'sem BattlEye';
+  const c = beColor(w); const be = c === 'green' ? 'BattlEye verde' : c === 'yellow' ? 'BattlEye amarelo' : 'sem BattlEye';
   el.homeInfo.textContent = `${w.pvp_type} · ${w.location} · ${be}${w.transfer_type !== 'regular' ? ` · ${w.transfer_type}` : ''}`;
 }
 
@@ -206,8 +213,10 @@ async function run() {
     return (b.r.netCoins ?? -Infinity) - (a.r.netCoins ?? -Infinity);
   });
 
-  const visible = rows.filter((x) => x.isHome || x.rule.ok || el.showBlocked.checked);
-  renderBest(rows.filter((x) => usable(x) && x.rule.ok), homeRow, homeNet, homeCoinPrice, transferCost);
+  const beFilter = el.battleye.value;
+  const beOk = (x) => beFilter === 'all' || !state.worldsHaveRules || beColor(x.world) === beFilter;
+  const visible = rows.filter((x) => x.isHome || ((x.rule.ok || el.showBlocked.checked) && beOk(x)));
+  renderBest(rows.filter((x) => usable(x) && x.rule.ok && (x.isHome || beOk(x))), homeRow, homeNet, homeCoinPrice, transferCost);
   renderRanking(visible, homeNet, homeCoinPrice);
   const fresh = visible.filter((x) => !x.stale).length;
   if (fresh < visible.length) setStatus(`Atenção: só ${fresh} de ${visible.length} mundos têm preços da última semana. O tibiamarket.top está atualizando poucos mundos; trate o ranking como estimativa.`, 'warn');
@@ -247,6 +256,8 @@ function tags(row) {
   if (row.isHome) t.push('<span class="tag home">seu mundo</span>');
   if (w?.pvp_type) t.push(`<span class="tag">${esc(w.pvp_type)}</span>`);
   if (w?.location) t.push(`<span class="tag">${esc(w.location)}</span>`);
+  const be = beColor(w);
+  if (be) t.push(`<span class="tag be-${be}" title="BattlEye ${be === 'green' ? 'desde a criação do mundo' : 'ativado depois da criação'}">BattlEye ${be === 'green' ? 'verde' : 'amarelo'}</span>`);
   if (w?.transfer_type && w.transfer_type !== 'regular') t.push(`<span class="tag alert">${esc(w.transfer_type)}</span>`);
   return t.join('');
 }
@@ -338,7 +349,7 @@ el.list.addEventListener('click', (e) => {
   save();
 });
 el.home.addEventListener('change', () => { renderHomeInfo(); updateRunButton(); save(); });
-for (const x of [el.saleMode, el.coinMode, el.transferCost, el.needReturn, el.showBlocked]) x.addEventListener('change', save);
+for (const x of [el.saleMode, el.coinMode, el.transferCost, el.needReturn, el.showBlocked, el.battleye]) x.addEventListener('change', save);
 el.run.addEventListener('click', run);
 
 // ---------- início ----------
